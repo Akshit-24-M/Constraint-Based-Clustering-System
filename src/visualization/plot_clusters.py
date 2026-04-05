@@ -23,6 +23,8 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import numpy as np
 import pandas as pd
+import seaborn as sns
+from scipy.optimize import linear_sum_assignment
 from sklearn.decomposition import PCA
 
 logger = logging.getLogger(__name__)
@@ -515,6 +517,130 @@ def cluster_size_pie(
             autotext.set_color("white")
             autotext.set_fontsize(9)
         ax.set_title(ttl, color="white", fontsize=11, fontweight="bold")
+
+    fig.tight_layout()
+    path = os.path.join(_ensure_output_dir(), filename)
+    fig.savefig(path, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
+    if show:
+        plt.show()
+    plt.close(fig)
+    logger.info("Saved: %s", path)
+    return path
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 8. Correlation Matrix
+# ──────────────────────────────────────────────────────────────────────────────
+
+def feature_correlation_matrix(
+    df_clean: pd.DataFrame,
+    features: List[str],
+    method: str = "pearson",
+    filename: str = "correlation_matrix.png",
+    show: bool = False,
+) -> str:
+    """Plot a feature correlation heatmap using selected clustering features."""
+    logger.info("Plotting feature correlation matrix ...")
+
+    corr_df = df_clean[features].copy()
+    if "Genre" in corr_df.columns and not np.issubdtype(corr_df["Genre"].dtype, np.number):
+        corr_df["Genre"] = corr_df["Genre"].map({"Male": 0, "Female": 1}).fillna(0)
+
+    corr = corr_df.corr(method=method)
+
+    fig, ax = plt.subplots(figsize=(8, 6))
+    fig.patch.set_facecolor("#0F0F1A")
+    ax.set_facecolor("#1A1A2E")
+
+    sns.heatmap(
+        corr,
+        ax=ax,
+        cmap="coolwarm",
+        vmin=-1,
+        vmax=1,
+        annot=True,
+        fmt=".2f",
+        linewidths=0.6,
+        linecolor="#333355",
+        cbar_kws={"shrink": 0.9},
+    )
+
+    ax.set_title("Feature Correlation Matrix", color="white", fontsize=13, fontweight="bold", pad=12)
+    ax.tick_params(colors="white", labelrotation=0)
+    for spine in ax.spines.values():
+        spine.set_edgecolor("#333355")
+
+    colorbar = ax.collections[0].colorbar
+    colorbar.ax.yaxis.set_tick_params(color="white")
+    plt.setp(colorbar.ax.get_yticklabels(), color="white")
+
+    fig.tight_layout()
+    path = os.path.join(_ensure_output_dir(), filename)
+    fig.savefig(path, dpi=150, bbox_inches="tight", facecolor=fig.get_facecolor())
+    if show:
+        plt.show()
+    plt.close(fig)
+    logger.info("Saved: %s", path)
+    return path
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# 9. Accuracy Matrix (Cluster Agreement)
+# ──────────────────────────────────────────────────────────────────────────────
+
+def accuracy_matrix(
+    baseline_labels: np.ndarray,
+    cop_labels: np.ndarray,
+    filename: str = "accuracy_matrix.png",
+    show: bool = False,
+) -> str:
+    """
+    Plot a cluster agreement matrix (contingency table) between baseline and COP labels.
+
+    Also computes best-match agreement percentage using Hungarian assignment,
+    which acts as a cluster-label permutation-invariant accuracy estimate.
+    """
+    logger.info("Plotting accuracy matrix (cluster agreement) ...")
+
+    table = pd.crosstab(
+        pd.Series(baseline_labels, name="K-Means Cluster"),
+        pd.Series(cop_labels, name="COP-KMeans Cluster"),
+    )
+
+    cost = -table.values
+    row_idx, col_idx = linear_sum_assignment(cost)
+    matched = table.values[row_idx, col_idx].sum()
+    agreement = 100.0 * matched / max(len(baseline_labels), 1)
+
+    fig, ax = plt.subplots(figsize=(8, 6))
+    fig.patch.set_facecolor("#0F0F1A")
+    ax.set_facecolor("#1A1A2E")
+
+    sns.heatmap(
+        table,
+        ax=ax,
+        cmap="YlGnBu",
+        annot=True,
+        fmt="d",
+        linewidths=0.6,
+        linecolor="#333355",
+        cbar_kws={"shrink": 0.9},
+    )
+
+    ax.set_title(
+        f"Accuracy Matrix (Best-Match Agreement: {agreement:.2f}%)",
+        color="white",
+        fontsize=12,
+        fontweight="bold",
+        pad=12,
+    )
+    ax.tick_params(colors="white")
+    for spine in ax.spines.values():
+        spine.set_edgecolor("#333355")
+
+    colorbar = ax.collections[0].colorbar
+    colorbar.ax.yaxis.set_tick_params(color="white")
+    plt.setp(colorbar.ax.get_yticklabels(), color="white")
 
     fig.tight_layout()
     path = os.path.join(_ensure_output_dir(), filename)

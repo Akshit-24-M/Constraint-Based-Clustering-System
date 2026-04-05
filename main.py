@@ -74,6 +74,8 @@ from src.visualization.plot_clusters import (
     elbow_curve,
     metric_bar_comparison,
     cluster_size_pie,
+    feature_correlation_matrix,
+    accuracy_matrix,
 )
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -281,10 +283,20 @@ def main(args: argparse.Namespace) -> None:
         baseline_labels, cop_labels,
         filename="cluster_sizes.png",
     )
+    feature_correlation_matrix(
+        df_clean,
+        features=features,
+        filename="correlation_matrix.png",
+    )
+    accuracy_matrix(
+        baseline_labels,
+        cop_labels,
+        filename="accuracy_matrix.png",
+    )
 
     elapsed = time.time() - t0
 
-    print("\n      All 7 plots saved to: outputs/\n")
+    print("\n      All 9 plots saved to: outputs/\n")
 
     # ── STEP 8: Segment Summary ───────────────────────────────────────────────
     logger.info("--- STEP 8: Segment Summary ---")
