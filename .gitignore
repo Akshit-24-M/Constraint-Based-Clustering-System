@@ -1,0 +1,26 @@
+# Python-specific
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.venv/
+env/
+venv/
+ENV/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# Project-specific logs
+*.log
+clustering_run.log
+
+# Project-specific data and outputs (if you want to exclude them)
+# data/
+# outputs/
+# results/
+
+# OS-specific
+.DS_Store
+Thumbs.db
